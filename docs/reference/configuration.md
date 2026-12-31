@@ -81,6 +81,54 @@ Fixed in code, not configurable: 5s total request timeout, 2s dial timeout, 5
 redirects maximum, 64 KiB response headers, 2 MiB page bodies, 5 MiB images,
 `text/html` required for pages, `image/*` required for images.
 
+## Barcode lookup
+
+Lets somebody start an item by scanning or typing a product barcode. **Off by
+default** because it sends data to a third party: the server sends the barcode
+number to [UPCitemdb](https://www.upcitemdb.com/)'s free service. The request
+carries no account, name or list, and comes from the server's address, not the
+person's. Camera frames are decoded in the browser and are never sent, not even
+to Wishbone.
+
+| Variable | Default | Description |
+|---|---|---|
+| `WISHBONE_BARCODE_ENABLED` | `false` | Shows **Start from a barcode** on the new-item form and registers its route. Independent of `WISHBONE_FETCH_ENABLED`. With fetching off a lookup still fills in the name and description, but the product picture is not downloaded on save |
+
+Turning it on also adds `'wasm-unsafe-eval'` to the
+[Content-Security-Policy](#content-security-policy). The camera needs a secure
+context, so scanning works over `https` (or on `localhost`); typing the digits
+works anywhere.
+
+Fixed in code, not configurable: the endpoint
+(`https://api.upcitemdb.com/prod/trial/lookup`, no API key), no redirects, 5s
+timeout, 1 MiB response, one request at a time, no retries. The free service
+allows 100 requests a day for the whole instance, so:
+
+- Answers are cached in memory, 500 at most: matches for 7 days, "not found" for
+  24 hours. Failures are not cached. A restart empties the cache.
+- Each person can make 15 uncached lookups, refilled over an hour.
+- After a `429`, nothing is sent until the time the service gives in
+  `Retry-After` or `X-RateLimit-Reset`, at most 24 hours, or one minute when it
+  gives none.
+
+An egress policy has to allow the server to reach `api.upcitemdb.com` on 443.
+
+## Content-Security-Policy
+
+Sent on every response and not configurable:
+
+```
+default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self';
+form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+```
+
+Two settings each add one thing:
+
+| Setting | Adds |
+|---|---|
+| `WISHBONE_OIDC_ISSUER` | The issuer's origin, to `form-action` |
+| `WISHBONE_BARCODE_ENABLED` | `'wasm-unsafe-eval'`, to `script-src`. It lets the browser compile the vendored WebAssembly barcode reader. It does not allow `eval`, and no other origin is added |
+
 ## Link health
 
 Re-checks stored links so a dead one surfaces to the list owner before somebody

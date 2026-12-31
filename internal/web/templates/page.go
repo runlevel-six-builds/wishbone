@@ -228,7 +228,39 @@ type ItemFormData struct {
 	// arriving from a phone's share sheet.
 	AutoLookup bool
 
+	// BarcodeEnabled offers "Start from a barcode" on the new-item form.
+	BarcodeEnabled bool
+	// Barcode is what a barcode lookup came to, when this form is the answer to
+	// one.
+	Barcode *BarcodeResult
+
 	Errors map[string]string
+}
+
+// BarcodeResult is the outcome of a barcode lookup. Exactly one of Problem,
+// Ambiguous, Choices and Found says what happened.
+type BarcodeResult struct {
+	// Digits and Format are the number that was looked up, for the buttons that
+	// ask again about the same one.
+	Digits string
+	Format string
+	// Found means the form below was filled in.
+	Found bool
+	// Problem is a whole message for the person: what went wrong. The form
+	// below is empty and usable.
+	Problem string
+	// Ambiguous asks which kind of eight-digit code was typed.
+	Ambiguous bool
+	// Choices are different products sharing the number, for the person to pick
+	// from.
+	Choices []BarcodeChoice
+}
+
+type BarcodeChoice struct {
+	ID    string
+	Title string
+	// Detail is the brand, model, color and size, as far as they are known.
+	Detail string
 }
 
 // FoundDetails carries a held-back extraction through the warning and back to
@@ -260,7 +292,7 @@ type FoundDetails struct {
 
 // HelpData is everything the help page is allowed to know.
 //
-// Two facts about this instance, and no data belonging to anybody. The page is
+// Three facts about this instance, and no data belonging to anybody. The page is
 // prose; these are here because prose that describes a box which is not on the
 // screen, or tells somebody to type a host they would have to guess, is worse
 // than no help at all.
@@ -271,6 +303,9 @@ type HelpData struct {
 	// FetchEnabled says whether link lookup exists here. With it off, the whole
 	// "start from a link" story describes a box that is not there.
 	FetchEnabled bool
+	// BarcodeEnabled says the same about starting from a barcode, and decides
+	// whether the page has to own up to a third party being asked.
+	BarcodeEnabled bool
 }
 
 // ShareListOption is one destination offered for a shared link.

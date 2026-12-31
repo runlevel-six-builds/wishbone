@@ -82,11 +82,12 @@ func (s *Server) handleImage(w http.ResponseWriter, r *http.Request) {
 // password, and how to get an invite at all — are things you cannot get past in
 // order to reach a page that is behind the session check. Serving it costs
 // nothing, because the page reads no data: it is prose plus this instance's own
-// address and whether link lookup is on.
+// address and whether link lookup and barcode lookup are on.
 func (s *Server) handleHelp(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, http.StatusOK, templates.Help(s.page(w, r, "Help"), templates.HelpData{
 		ShareTargetURL: s.baseURL(r) + "/share-target",
 		FetchEnabled:   s.ex.Enabled(),
+		BarcodeEnabled: s.barcode != nil,
 	}))
 }
 

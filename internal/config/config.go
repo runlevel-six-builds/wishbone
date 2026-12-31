@@ -53,6 +53,11 @@ type Config struct {
 	SidecarURL       string
 	SidecarTimeout   time.Duration
 
+	// BarcodeEnabled offers starting an item from a product barcode. Off by
+	// default, and separate from FetchEnabled, because it sends the number to a
+	// third party. See internal/barcode.
+	BarcodeEnabled bool
+
 	// Link health (plan §5.4). LinkCheckSpacing is the pause between items:
 	// the point of the job is to notice a dead link before Christmas, not to
 	// finish quickly, and one request every half minute from one address is a
@@ -96,6 +101,7 @@ func Load() (*Config, error) {
 			env("WISHBONE_FETCH_IMPERSONATE", ""))),
 		SidecarURL:     strings.TrimRight(env("EXTRACTOR_SIDECAR_URL", ""), "/"),
 		SidecarTimeout: envDuration("EXTRACTOR_SIDECAR_TIMEOUT", 10*time.Second),
+		BarcodeEnabled: envBool("WISHBONE_BARCODE_ENABLED", false),
 		// The link-health job (plan §5.4). Off by default, like every other
 		// outbound-traffic feature here: a job that walks every item on a
 		// schedule is the traffic shape bot detection scores hardest, and losing

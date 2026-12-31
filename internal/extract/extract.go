@@ -38,6 +38,9 @@ const (
 	// knows this was a guess and is free to replace it, which it would not be if
 	// the field looked like the owner's own typing.
 	SourceURLSlug = "url"
+	// SourceBarcode is the product database a barcode was looked up in, not a
+	// page. No extractor produces it; see internal/barcode.
+	SourceBarcode = "barcode"
 )
 
 // Result is the merged output of the whole chain.

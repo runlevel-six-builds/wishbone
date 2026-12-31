@@ -27,8 +27,118 @@ templ ItemForm(p Page, f ItemFormData) {
 				</p>
 			</section>
 		}
+		if f.BarcodeEnabled && f.ItemID == "" {
+			@barcodeCard(p, f)
+		}
 		@ItemFormBody(p, f)
 	}
+}
+
+// barcodeCard is the other way to start: scan or type a product's barcode.
+//
+// Typing is the feature and the camera is a shortcut to it. barcode.js fills
+// the field and submits this same form, so nothing depends on a camera being
+// there, being allowed, or the page being served over https.
+//
+// The decoder's addresses are carried as data so they get the build version like
+// every other asset, and are fetched only when somebody starts a scan: it is a
+// megabyte most visits have no use for.
+templ barcodeCard(p Page, f ItemFormData) {
+	<section class="card" id="barcode-card"
+		data-decoder={ asset("/static/zxing_reader.js", p.Asset) }
+		data-decoder-wasm={ asset("/static/zxing_reader.wasm", p.Asset) }>
+		<h2>Start from a barcode</h2>
+		<p>
+			<button type="button" class="button primary" data-barcode-scan>Scan a barcode</button>
+		</p>
+		<form class="row" hx-post={ "/lists/" + f.ListID + "/items/preview/barcode" } hx-target="#item-form" hx-swap="outerHTML" hx-indicator="#barcode-spinner" hx-disabled-elt="find button">
+			<label class="grow">
+				Or type the digits under it
+				<input type="text" name="barcode" inputmode="numeric" autocomplete="off" maxlength="30" required/>
+			</label>
+			<input type="hidden" name="format" value=""/>
+			<button class="button" type="submit">Look up the number</button>
+			<span id="barcode-spinner" class="htmx-indicator">checking…</span>
+		</form>
+		<p class="error" role="status" data-barcode-message></p>
+		<p class="hint">
+			Wishbone sends the number, and nothing about you, to a product database
+			called UPCitemdb. The camera picture never leaves your device. Nothing is added to
+			your list until you check the form and save it.
+			<a href="/help#barcode">More about barcodes</a>.
+		</p>
+		<dialog id="barcode-dialog" class="card" aria-labelledby="barcode-dialog-title">
+			<h2 id="barcode-dialog-title">Point the camera at the barcode</h2>
+			<video class="barcode-video" playsinline muted></video>
+			<p class="hint" role="status" data-barcode-status></p>
+			<button type="button" class="button" data-barcode-cancel>Cancel</button>
+		</dialog>
+		<script src={ asset("/static/barcode.js", p.Asset) } defer></script>
+	</section>
+}
+
+// barcodeOutcome says what a barcode lookup came to, above the form it did or
+// did not fill in.
+templ barcodeOutcome(f ItemFormData, b BarcodeResult) {
+	if b.Problem != "" {
+		<div class="flash flash-warn" role="status">
+			{ b.Problem }
+			You can still fill in the form below by hand.
+			<a href="/help#barcode">More about barcodes</a>.
+		</div>
+	}
+	if b.Ambiguous {
+		<div class="flash flash-info" role="status">
+			<strong>Which kind of barcode is { b.Digits }?</strong>
+			Those eight digits are valid in two different numbering systems, and mean a
+			different product in each. Look at how they are printed:
+			<div class="row">
+				@barcodeAgain(f, b, "ean8", "") {
+					Two groups of four (EAN-8)
+				}
+				@barcodeAgain(f, b, "upce", "") {
+					Six in the middle, one on each side (UPC-E)
+				}
+			</div>
+		</div>
+	}
+	if len(b.Choices) > 0 {
+		<div class="flash flash-info" role="status">
+			<strong>More than one product uses that barcode.</strong>
+			Pick the one you are holding, or fill in the form below by hand when none of
+			them is right.
+			<ul class="barcode-choices">
+				for _, c := range b.Choices {
+					<li>
+						@barcodeAgain(f, b, b.Format, c.ID) {
+							{ c.Title }
+						}
+						if c.Detail != "" {
+							<span class="hint">{ c.Detail }</span>
+						}
+					</li>
+				}
+			</ul>
+		</div>
+	}
+	if b.Found {
+		<div class="flash flash-ok" role="status">
+			<strong>Check that this is the right item before you add it, including the size and color.</strong>
+			It was filled in from a product database, which can be wrong or describe a
+			different version. The price and link are left for you.
+		</div>
+	}
+}
+
+// barcodeAgain is a button that asks about the same number with one more thing
+// settled: which format it is, or which product.
+templ barcodeAgain(f ItemFormData, b BarcodeResult, format, choice string) {
+	<button type="button" class="button"
+		hx-post={ "/lists/" + f.ListID + "/items/preview/barcode" }
+		hx-vals={ hxVals("barcode", b.Digits, "format", format, "choice", choice) }
+		hx-target="#item-form" hx-swap="outerHTML" hx-indicator="#barcode-spinner">
+		{ children... }
+	</button>
 }
 
 // ItemFormBody is swapped in place by the link lookup, so it carries its own
@@ -146,6 +256,9 @@ templ ItemFormBody(p Page, f ItemFormData) {
 				left empty — <a href="/help#partly-filled">the page did not say</a>.
 			</div>
 		}
+		if f.Barcode != nil {
+			@barcodeOutcome(f, *f.Barcode)
+		}
 		if len(otherErrors(f.Errors)) > 0 {
 			<div class="flash flash-error">
 				<strong>Some details need fixing.</strong>
@@ -172,7 +285,7 @@ templ ItemFormBody(p Page, f ItemFormData) {
 			// or lookup switched off) or once a lookup has run and the fields
 			// are worth checking.
 			<input type="text" name="title" value={ f.Title } required maxlength="200"
-				autofocus?={ f.ItemID != "" || !f.FetchEnabled || f.Extracted }/>
+				autofocus?={ f.ItemID != "" || !f.FetchEnabled || f.Extracted || barcodeFound(f) }/>
 			if f.TitleGuessed {
 				<span class="hint">
 					Read out of the link itself, because the page could not be read — so it is a
@@ -249,7 +362,11 @@ templ ItemFormBody(p Page, f ItemFormData) {
 				@pictureInput("Take a photo", "camera-only", true)
 				@pictureInput("Choose a picture", "", false)
 			</div>
-			if f.ImageURL != "" {
+			if f.ImageURL != "" && barcodeFound(f) {
+				if f.FetchEnabled {
+					<span class="hint">A picture from the product database will be saved with the item, unless you pick one.</span>
+				}
+			} else if f.ImageURL != "" {
 				<span class="hint">A picture from the page will be saved with the item, unless you pick one.</span>
 			}
 		</fieldset>

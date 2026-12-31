@@ -77,6 +77,9 @@ func believedLookup(f ItemFormData) bool {
 	return f.Extracted && !f.Suspect && !f.Blocked && !f.Accepted
 }
 
+// barcodeFound reports whether the form was filled in from a barcode.
+func barcodeFound(f ItemFormData) bool { return f.Barcode != nil && f.Barcode.Found }
+
 // priceLabel joins a price with its currency when there is one.
 func priceLabel(price, currency string) string {
 	if currency == "" {

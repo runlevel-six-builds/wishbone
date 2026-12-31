@@ -41,13 +41,14 @@ func (s *Server) handleNewItemForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := templates.ItemFormData{
-		ListID:       l.ID,
-		Quantity:     1,
-		Categories:   opts,
-		CategoryID:   defaultCategoryID(opts),
-		Currency:     "USD",
-		FetchEnabled: s.ex.Enabled(),
-		Errors:       map[string]string{},
+		ListID:         l.ID,
+		Quantity:       1,
+		Categories:     opts,
+		CategoryID:     defaultCategoryID(opts),
+		Currency:       "USD",
+		FetchEnabled:   s.ex.Enabled(),
+		BarcodeEnabled: s.barcode != nil,
+		Errors:         map[string]string{},
 	}
 
 	// Arriving from a phone share sheet: prefill the link and run the lookup
@@ -722,19 +723,20 @@ func (s *Server) parseItemForm(w http.ResponseWriter, r *http.Request, listID, i
 			return in, false
 		}
 		f := templates.ItemFormData{
-			ListID:       listID,
-			ItemID:       itemID,
-			Title:        title,
-			URLRaw:       rawURL,
-			Notes:        notes,
-			Descr:        descr,
-			Price:        priceStr,
-			Currency:     currency,
-			Quantity:     qty,
-			CategoryID:   catID,
-			Categories:   applyAttributeValues(opts, submitted),
-			FetchEnabled: s.ex.Enabled(),
-			Errors:       errs,
+			ListID:         listID,
+			ItemID:         itemID,
+			Title:          title,
+			URLRaw:         rawURL,
+			Notes:          notes,
+			Descr:          descr,
+			Price:          priceStr,
+			Currency:       currency,
+			Quantity:       qty,
+			CategoryID:     catID,
+			Categories:     applyAttributeValues(opts, submitted),
+			FetchEnabled:   s.ex.Enabled(),
+			BarcodeEnabled: s.barcode != nil,
+			Errors:         errs,
 		}
 		s.render(w, r, http.StatusBadRequest, templates.ItemForm(s.page(w, r, "Item"), f))
 		return in, false

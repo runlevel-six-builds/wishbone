@@ -55,6 +55,12 @@ func newHarness(t *testing.T) *harness { return newHarnessOpt(t, false) }
 // the guarded dialer would refuse a loopback target anyway.
 func newHarnessOpt(t *testing.T, fetchEnabled bool) *harness {
 	t.Helper()
+	return newHarnessCfg(t, func(c *config.Config) { c.FetchEnabled = fetchEnabled })
+}
+
+// newHarnessCfg builds the server from the test configuration as adjusted.
+func newHarnessCfg(t *testing.T, adjust func(*config.Config)) *harness {
+	t.Helper()
 	ctx := context.Background()
 	dir := t.TempDir()
 
@@ -73,8 +79,8 @@ func newHarnessOpt(t *testing.T, fetchEnabled bool) *harness {
 		SessionTTL:    24 * time.Hour,
 		InviteTTL:     time.Hour,
 		SecureCookies: false,
-		FetchEnabled:  fetchEnabled,
 	}
+	adjust(cfg)
 
 	st := store.New(sqldb)
 	client := fetch.New(fetch.Options{})
@@ -83,7 +89,7 @@ func newHarnessOpt(t *testing.T, fetchEnabled bool) *harness {
 		t.Fatalf("imgstore: %v", err)
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := NewServer(cfg, st, extract.NewService(client, nil, fetchEnabled), images, log)
+	srv := NewServer(cfg, st, extract.NewService(client, nil, cfg.FetchEnabled), images, log)
 
 	h := &harness{t: t, srv: srv, st: st, cfg: cfg}
 	h.seed()

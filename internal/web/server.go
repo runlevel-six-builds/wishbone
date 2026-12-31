@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"wishbone/internal/auth"
+	"wishbone/internal/barcode"
 	"wishbone/internal/config"
 	"wishbone/internal/extract"
 	"wishbone/internal/imgstore"
@@ -33,11 +34,16 @@ type Server struct {
 
 	// oidc is nil unless single sign-on is configured.
 	oidc *oidcClient
+	// barcode is nil unless barcode lookup is switched on.
+	barcode *barcode.Client
 	// csp is the Content-Security-Policy header, fixed at startup.
 	csp string
 
 	userLimiter *auth.Limiter
 	ipLimiter   *auth.Limiter
+	// barcodeLimiter is per user, and only counts lookups that would leave the
+	// building: the free service's daily allowance is shared by everyone here.
+	barcodeLimiter *auth.Limiter
 
 	router chi.Router
 }
@@ -60,13 +66,21 @@ func NewServer(cfg *config.Config, st *store.Store, ex *extract.Service, img *im
 		log: log,
 		// Generous enough for a family fumbling a password, tight enough that
 		// online guessing is hopeless.
-		userLimiter: auth.NewLimiter(8, 15*time.Minute),
-		ipLimiter:   auth.NewLimiter(30, 15*time.Minute),
+		userLimiter:    auth.NewLimiter(8, 15*time.Minute),
+		ipLimiter:      auth.NewLimiter(30, 15*time.Minute),
+		barcodeLimiter: auth.NewLimiter(15, time.Hour),
 	}
 	if cfg.OIDCEnabled() {
 		s.oidc = newOIDCClient(cfg)
 	}
-	s.csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; " +
+	scriptSrc := "'self'"
+	if cfg.BarcodeEnabled {
+		s.barcode = barcode.New(barcode.Options{})
+		// The decoder is WebAssembly, which a browser will not compile without
+		// this. It permits that and nothing else: not eval, not another origin.
+		scriptSrc += " 'wasm-unsafe-eval'"
+	}
+	s.csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src " + scriptSrc + "; " +
 		"form-action " + cspFormAction(cfg) + "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
 	s.routes()
 	return s
@@ -82,6 +96,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *Server) SweepLimiters() {
 	s.userLimiter.Sweep()
 	s.ipLimiter.Sweep()
+	s.barcodeLimiter.Sweep()
 }
 
 func (s *Server) routes() {
@@ -166,6 +181,9 @@ func (s *Server) routes() {
 		r.Post("/lists/{listID}/items", s.handleCreateItem)
 		r.Post("/lists/{listID}/items/preview", s.handlePreviewItem)
 		r.Post("/lists/{listID}/items/preview/accept", s.handleAcceptSuspectPreview)
+		if s.barcode != nil {
+			r.Post("/lists/{listID}/items/preview/barcode", s.handleBarcodePreview)
+		}
 
 		r.Get("/items/{itemID}/edit", s.handleEditItemForm)
 		r.Post("/items/{itemID}", s.handleUpdateItem)

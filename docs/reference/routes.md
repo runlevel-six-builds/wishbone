@@ -12,9 +12,9 @@ require a CSRF token, sent either in the `csrf_token` form field or the
 |---|---|---|
 | GET | `/healthz` | Liveness |
 | GET | `/readyz` | Readiness; verifies the database is writable |
-| GET | `/static/*` | Stylesheet, htmx, the one script, icons, web manifest |
+| GET | `/static/*` | Stylesheet, htmx, the scripts, the vendored barcode reader, icons, web manifest |
 | GET | `/sw.js` | Service worker. Served from the root because that is its scope; caches only `/static/` |
-| GET | `/help` | The in-app help page. Deliberately outside both the anonymous and authenticated groups: it is the same prose for everyone, it reads no data, and the reader who needs it most may be the one who cannot get past sign-in. Renders the header only when somebody is signed in, the invite section only for an admin, and the link-lookup sections only when fetching is enabled |
+| GET | `/help` | The in-app help page. Deliberately outside both the anonymous and authenticated groups: it is the same prose for everyone, it reads no data, and the reader who needs it most may be the one who cannot get past sign-in. Renders the header only when somebody is signed in, the invite section only for an admin, and the link-lookup and barcode sections only when those features are enabled |
 | GET | `/login` | Sign-in form. Redirects to `/` if already signed in |
 | POST | `/login` | Rate limited per username and per address. Honors a `next` field, restricted to same-site paths |
 | GET | `/register/{token}` | Invite registration form; 404 if the invite is used or expired |
@@ -49,6 +49,7 @@ until they choose a password.
 | POST | `/lists/{listID}/items` | Create an item. Owner only. `multipart/form-data` |
 | POST | `/lists/{listID}/items/preview` | htmx partial: run the extractor over a URL. Owner only |
 | POST | `/lists/{listID}/items/preview/accept` | htmx partial: apply an extraction the soft-404 guard held back, from the values the warning carried. Fetches nothing. Owner only |
+| POST | `/lists/{listID}/items/preview/barcode` | Only with `WISHBONE_BARCODE_ENABLED` (404 otherwise). htmx partial: check a barcode number and look it up in UPCitemdb. Fields: `barcode`; `format` (`ean13`, `ean8`, `upca`, `upce`, or empty for a typed number); `choice`, which picks one of several products sharing the number. Saves nothing. Every outcome, including a failed lookup, is a `200` with a message above a usable form. Owner only |
 | GET | `/items/{itemID}/edit` | Edit form. Owner only |
 | POST | `/items/{itemID}` | Update an item. Owner only |
 | POST | `/items/{itemID}/delete` | Soft-delete if claimed, hard-delete if not. Owner only |

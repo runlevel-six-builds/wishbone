@@ -15,7 +15,7 @@ package templates
 //   - Quote the interface exactly. Somebody searching the page for the button
 //     in front of them has to find it, so a control is named the way it is
 //     labeled, down to the apostrophe.
-//   - Nothing here reads anybody's data. The page is prose plus two facts about
+//   - Nothing here reads anybody's data. The page is prose plus three facts about
 //     how this instance is configured, which is what makes it safe to serve to
 //     a reader who is not signed in — and what makes it impossible for a help
 //     page to become a claim leak. TestHelpIsTheSameForEveryReader holds the
@@ -47,6 +47,9 @@ templ Help(p Page, d HelpData) {
 				if d.FetchEnabled {
 					<li><a href="#link-lookup">The link did not fill the fields in</a></li>
 				}
+				if d.BarcodeEnabled {
+					<li><a href="#barcode">Start from a barcode</a></li>
+				}
 				<li><a href="#phone">Add things from your phone</a></li>
 				<li><a href="#lists">Make a list, and choose who can see it</a></li>
 				<li><a href="#organize">Sort a list, reorder it, move an item</a></li>
@@ -68,7 +71,7 @@ templ Help(p Page, d HelpData) {
 				perfectly good item.
 			</p>
 			if d.FetchEnabled {
-				<p>There are three ways to get there:</p>
+				<p>There are a few ways to get there:</p>
 				<ul>
 					<li>
 						<strong>Paste a link.</strong> Put the address of the thing you want in the
@@ -76,6 +79,12 @@ templ Help(p Page, d HelpData) {
 						Wishbone reads the page and fills in what it finds. Check it, change anything
 						that looks off, and save.
 					</li>
+					if d.BarcodeEnabled {
+						<li>
+							<strong>Scan its barcode.</strong> For something in your hand rather than on a
+							screen. See <a href="#barcode">starting from a barcode</a>.
+						</li>
+					}
 					<li>
 						<strong>Type it in yourself.</strong> Ignore the link box and fill in the form.
 						A hand-typed item is not a second-class item here — nothing on a list is
@@ -85,6 +94,12 @@ templ Help(p Page, d HelpData) {
 						<strong>Share it from your phone.</strong> See <a href="#phone">adding things from your phone</a>.
 					</li>
 				</ul>
+			} else if d.BarcodeEnabled {
+				<p>
+					Reading product pages is switched off on this Wishbone, so an item is typed in,
+					or <a href="#barcode">started from its barcode</a>. It is an item however it
+					arrived.
+				</p>
 			} else {
 				<p>
 					Reading product pages is switched off on this Wishbone, so every item is typed
@@ -228,6 +243,50 @@ templ Help(p Page, d HelpData) {
 					link opens in your own browser, that you copied the whole thing, and that it is
 					not a page that only exists behind a sign-in — a shop's basket or an order
 					confirmation cannot be read by anyone but you.
+				</p>
+			</section>
+		}
+		if d.BarcodeEnabled {
+			<section class="card help" id="barcode">
+				<h2>Start from a barcode</h2>
+				<p>
+					When you are holding the thing itself there is no link to paste, but there is
+					usually a barcode. On the add-item form, <strong>Scan a barcode</strong> opens the
+					camera; hold it steady with the whole barcode in the picture. Or type the digits
+					printed under it and click <strong>Look up the number</strong>, which works
+					without any camera.
+				</p>
+				<p>
+					Wishbone fills in the name and a description, and a picture when it can. The price
+					and the link stay empty for you, because the database's prices are old ones.
+					Nothing goes on your list until you save the form, so check first that it is the
+					right item, <strong>including the size and color</strong>.
+				</p>
+				<h3 id="barcode-privacy">What is sent where</h3>
+				<p>
+					Wishbone sends the barcode number to a product database called UPCitemdb. It goes
+					from the machine Wishbone runs on, not from your phone, and says nothing about who
+					is asking. The camera picture stays on your device: it is read there and thrown
+					away, and never sent, not even to Wishbone.
+				</p>
+				<h3 id="barcode-camera">The camera does not open</h3>
+				<p>
+					Your browser asks for permission the first time. After a no, you have to allow it
+					in the browser's settings for this site. The camera also needs Wishbone to be open
+					over https. Typing the digits works in every one of those cases.
+				</p>
+				<h3 id="barcode-number">It does not accept the number</h3>
+				<p>
+					Type every digit, including a small one printed at either end; there should be 8,
+					12 or 13. Only the barcodes shops scan at the till are read, not QR codes. Some
+					eight-digit numbers can be read in two ways, and then Wishbone asks you which.
+				</p>
+				<h3 id="barcode-not-found">It finds nothing, or stops looking</h3>
+				<p>
+					Many products are not in the database, and a shop's own-label codes hardly ever
+					are. The free service also allows about a hundred lookups a day for everybody here
+					together; when they are used up, Wishbone says so and waits. Either way the form is
+					there to fill in by hand.
 				</p>
 			</section>
 		}
@@ -529,6 +588,10 @@ templ Help(p Page, d HelpData) {
 				Tell whoever runs this Wishbone — it is a small app run by somebody you know, not a
 				company. Nothing here is sent anywhere else: no email, no analytics, and no shop
 				ever learns who was looking at it.
+				if d.BarcodeEnabled {
+					The one exception is a barcode number you look up, which goes to
+					<a href="#barcode-privacy">a product database</a> without your name on it.
+				}
 			</p>
 		</section>
 	}

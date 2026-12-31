@@ -75,6 +75,14 @@ authentication, it will fetch anything it is asked to, and it does its own
 outbound requests without any of the above. Its containment is that nothing
 outside its own pod can reach it.
 
+Barcode lookup, when it is switched on, has a small client of its own
+(`internal/barcode`) and is neither of these. Nobody supplies its address: the
+host is fixed in code and redirects are refused, so there is nothing for the
+guard to judge. It also must not borrow the guarded client's browser disguise,
+because it is talking to an API that asks who is calling. The picture address
+that comes back is a stranger's URL like any other, and is fetched through the
+guarded client when the item is saved.
+
 ## Defense in depth, clearly labeled
 
 The deployment ships an egress `NetworkPolicy` that carves the private ranges

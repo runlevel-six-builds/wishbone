@@ -84,11 +84,39 @@ is sent, and every photo is stored the right way up. If a picture still cannot
 be used, the item is saved without it and the message at the top of the list
 says why.
 
+## Scan a barcode
+
+For something you are holding, when whoever runs your Wishbone has switched this
+on (`WISHBONE_BARCODE_ENABLED`, see
+[Configuration](../reference/configuration.md#barcode-lookup)):
+
+1. Open a list, tap **Add item**, then **Scan a barcode**.
+2. Allow the camera when the browser asks, and hold it steady with the whole
+   barcode in the picture. It closes by itself once it has read the number.
+3. Check that the form describes the right item, **including size and color**.
+   Add the price and a link yourself if you want them, then save.
+
+Nothing is added to the list until you save.
+
+No camera, or permission refused? Type the digits printed under the barcode and
+tap **Look up the number**. Include any small digits at either end: there should
+be 8, 12 or 13. The camera needs Wishbone to be open over https; typing does not.
+
+Some eight-digit numbers are valid in two numbering systems, and Wishbone asks
+which one yours is. If several products share a number it asks you to pick. Many
+products are not in the database at all, and the free service allows about a
+hundred lookups a day for the whole family. In each case the message says so, and
+the form can be filled in by hand.
+
+**What is sent where:** the barcode number goes from the Wishbone server to
+[UPCitemdb](https://www.upcitemdb.com/), with nothing about who asked. Camera
+images stay on your device: they are read there and never uploaded.
+
 ## What is deliberately not cached
 
 The installed app registers a service worker, which is what makes it
-installable and makes the shell load quickly. It caches **only** the
-stylesheet, script and icons.
+installable and makes the shell load quickly. It caches **only** static files:
+the stylesheet, scripts and icons, and the barcode reader once you have used it.
 
 No wishlist page, item picture or claim is ever cached. On a shared family
 phone, a cached list could show someone a list they were never shared, or show

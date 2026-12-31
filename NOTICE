@@ -14,6 +14,50 @@ htmx 2.0.6 (internal/web/static/htmx.min.js)
   Vendored rather than loaded from a CDN: the app must work with no external
   network dependency, and the CSP forbids third-party script origins.
 
+zxing-wasm 3.1.9, reader build
+  https://github.com/Sec-ant/zxing-wasm
+  Taken unmodified from the npm release zxing-wasm@3.1.9:
+  https://registry.npmjs.org/zxing-wasm/-/zxing-wasm-3.1.9.tgz
+
+    internal/web/static/zxing_reader.js    (dist/iife/reader/index.js)
+      SHA-256 456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057
+    internal/web/static/zxing_reader.wasm  (dist/reader/zxing_reader.wasm)
+      SHA-256 98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1
+
+  The two files belong together; replace both or neither. The script's built-in
+  default is to load the wasm from a CDN. internal/web/static/barcode.js
+  overrides that with this server's own copy.
+
+  zxing-wasm's own code is MIT, except src/cpp/ZXingWasm.cpp, compiled into the
+  wasm, which is Apache-2.0 (see LICENSE):
+
+    MIT License
+
+    Copyright (c) 2023 Ze-Zheng Wu
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+zxing-cpp, commit 16f1d281f280700abb73ea14b16f6af197a98a09
+  https://github.com/zxing-cpp/zxing-cpp
+  Apache-2.0 (see LICENSE). The barcode decoder itself, compiled into
+  zxing_reader.wasm by the zxing-wasm release above.
+
 --------------------------------------------------------------------------------
 Separate processes (not linked, not distributed as part of this binary)
 --------------------------------------------------------------------------------

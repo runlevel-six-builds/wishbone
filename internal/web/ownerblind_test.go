@@ -75,7 +75,7 @@ func TestOwnerBlindnessAcrossAllRoutes(t *testing.T) {
 		t.Run(rt.method+" "+rt.pattern, func(t *testing.T) {
 			// A fresh harness per route: several routes mutate state, and one
 			// test's DELETE must not hollow out the next test's fixtures.
-			h := newHarness(t)
+			h := newBarcodeHarness(t, false, nil)
 			h.addClaims()
 
 			target := h.fill(rt.pattern)
@@ -236,10 +236,11 @@ type route struct {
 	pattern string
 }
 
-// walkRoutes enumerates every route the router has registered.
+// walkRoutes enumerates every route the router has registered, including the
+// barcode one, which is only there when switched on.
 func walkRoutes(t *testing.T) []route {
 	t.Helper()
-	h := newHarness(t)
+	h := newBarcodeHarness(t, false, nil)
 
 	var routes []route
 	err := chi.Walk(h.srv.Router(),

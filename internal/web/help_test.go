@@ -103,10 +103,10 @@ func TestHelpLinksInTheAppAllLand(t *testing.T) {
 		t.Fatalf("no templates found to scan: %v", err)
 	}
 
-	// Fetching on and an admin reader, because that is the configuration in which
-	// every section of the page renders. Whether each section is present in the
-	// others is TestHelpFollowsTheConfiguration's business.
-	h := newHarnessOpt(t, true)
+	// Everything on and an admin reader, because that is the configuration in
+	// which every section of the page renders. Whether each section is present in
+	// the others is TestHelpFollowsTheConfiguration's business.
+	h := newBarcodeHarness(t, true, nil)
 	ids := map[string]bool{}
 	for _, id := range idsIn(helpBody(t, h, h.ownerSession)) {
 		ids[id] = true
@@ -149,16 +149,17 @@ func TestHelpHasNoDanglingLinksOfItsOwn(t *testing.T) {
 		{"nobody signed in", true, func(h *harness) string { return "" }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			h := newHarnessOpt(t, c.fetch)
-			body := helpBody(t, h, c.session(h))
+			for _, h := range []*harness{newHarnessOpt(t, c.fetch), newBarcodeHarness(t, c.fetch, nil)} {
+				body := helpBody(t, h, c.session(h))
 
-			ids := map[string]bool{}
-			for _, id := range idsIn(body) {
-				ids[id] = true
-			}
-			for _, m := range regexp.MustCompile(`href="#([a-z0-9-]+)"`).FindAllStringSubmatch(body, -1) {
-				if !ids[m[1]] {
-					t.Errorf("the page links to #%s, which is not on it", m[1])
+				ids := map[string]bool{}
+				for _, id := range idsIn(body) {
+					ids[id] = true
+				}
+				for _, m := range regexp.MustCompile(`href="#([a-z0-9-]+)"`).FindAllStringSubmatch(body, -1) {
+					if !ids[m[1]] {
+						t.Errorf("the page links to #%s, which is not on it (barcode %v)", m[1], h.cfg.BarcodeEnabled)
+					}
 				}
 			}
 		})
@@ -170,7 +171,7 @@ func TestHelpHasNoDanglingLinksOfItsOwn(t *testing.T) {
 // checked against the page that actually renders it, so a change to one and not
 // the other fails here rather than in front of the family.
 func TestHelpNamesTheControlsAsTheyAreLabeled(t *testing.T) {
-	h := newHarnessOpt(t, true)
+	h := newBarcodeHarness(t, true, nil)
 	h.addClaims()
 	h.mkList(h.owner.ID, "Somewhere else") // so the owner's cards offer "Move to"
 
@@ -184,6 +185,9 @@ func TestHelpNamesTheControlsAsTheyAreLabeled(t *testing.T) {
 		{"Add item", "/lists/" + h.list.ID, h.ownerSession},
 		{"Start from a link", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
 		{"Look it up", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
+		{"Start from a barcode", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
+		{"Scan a barcode", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
+		{"Look up the number", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
 		{"Notes for whoever buys it", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
 		{"Take a photo", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
 		{"Choose a picture", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
@@ -211,7 +215,7 @@ func TestHelpNamesTheControlsAsTheyAreLabeled(t *testing.T) {
 }
 
 // TestHelpIsTheSameForEveryReader is the property that keeps the help page out of
-// the owner-blindness argument. It renders from prose and two configuration
+// the owner-blindness argument. It renders from prose and three configuration
 // facts, so two people signed in as different accounts get the same page — and
 // the only thing that varies at all is the extra section for an administrator,
 // which is about their own tools and nobody's data.
@@ -293,5 +297,20 @@ func TestHelpFollowsTheConfiguration(t *testing.T) {
 	}
 	if !strings.Contains(off, "every item is typed in") {
 		t.Error("with lookup off, the page does not say so")
+	}
+
+	if strings.Contains(on+off, "arcode") {
+		t.Error("with barcode lookup off, the page still mentions it")
+	}
+	for _, fetch := range []bool{true, false} {
+		body := helpBody(t, newBarcodeHarness(t, fetch, nil), "")
+		for _, want := range []string{`id="barcode"`, "UPCitemdb", "stays on your device"} {
+			if !strings.Contains(body, want) {
+				t.Errorf("with barcode lookup on (fetch %v), the page lacks %q", fetch, want)
+			}
+		}
+		if strings.Contains(body, "every item is typed in") {
+			t.Error("with barcode lookup on, the page claims every item is typed in")
+		}
 	}
 }

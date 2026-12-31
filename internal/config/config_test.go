@@ -105,3 +105,22 @@ func TestOIDCAllowsHTTPForLocalDevelopment(t *testing.T) {
 		t.Fatalf("load: %v", err)
 	}
 }
+
+func TestBarcodeOffByDefault(t *testing.T) {
+	t.Setenv("WISHBONE_BARCODE_ENABLED", "")
+	t.Setenv("WISHBONE_FETCH_ENABLED", "false")
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.BarcodeEnabled {
+		t.Error("barcode lookup is on by default")
+	}
+	t.Setenv("WISHBONE_BARCODE_ENABLED", "true")
+	if c, err = Load(); err != nil {
+		t.Fatal(err)
+	}
+	if !c.BarcodeEnabled || c.FetchEnabled {
+		t.Errorf("barcode %v, fetch %v; the two are independent", c.BarcodeEnabled, c.FetchEnabled)
+	}
+}

@@ -100,8 +100,9 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
 		// Everything is same-origin: no CDN, no external fonts, no analytics.
-		// The one exception is form-action with single sign-on on; see
-		// cspFormAction.
+		// The exceptions are form-action with single sign-on on (see
+		// cspFormAction) and 'wasm-unsafe-eval' with barcode lookup on (see
+		// NewServer).
 		h.Set("Content-Security-Policy", s.csp)
 		if s.cfg.SecureCookies {
 			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
